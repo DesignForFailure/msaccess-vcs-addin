@@ -128,3 +128,7 @@ Differences from the add-in. All of these stay import-compatible in both directi
 - **Non-ANSI characters in VBA:** characters that the system code page cannot
   represent are replaced when modules are imported. This is the same VBA editor
   limitation the add-in has, but here the log warns about it.
+
+## Credits
+
+This fork's changes were written by DesignForFailure and Claude (Anthropic) as co-authors.
