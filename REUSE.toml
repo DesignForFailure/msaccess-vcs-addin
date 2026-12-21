@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 DesignForFailure
+# SPDX-License-Identifier: ISC
+version = 1
+
+# Upstream's grant: LICENSE.txt (ISC permission text, called "BSD-style" there).
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2012 Brendan Kidwell et al"
+SPDX-License-Identifier = "ISC"
+
+# Files added by this fork are under the same ISC grant.
+[[annotations]]
+path = ["Standalone/**", "REUSE.toml", "SECURITY.md", "THIRD-PARTY-NOTICES.md", "LICENSES/LicenseRef-Provenance-Unrecorded.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 DesignForFailure"
+SPDX-License-Identifier = "ISC"
+
+# Prebuilt hook library. Hook/README.txt says its source is LGPL-2.1; the exact
+# version ("only" or "or later") is not stated there. See THIRD-PARTY-NOTICES.md.
+[[annotations]]
+path = "Hook/Build/*.dll"
+precedence = "override"
+SPDX-FileCopyrightText = "NONE (not recorded upstream)"
+SPDX-License-Identifier = "LGPL-2.1-only"
+
+# Prebuilt ribbon library; its twinBASIC project settings name MIT.
+[[annotations]]
+path = "Ribbon/Build/*.dll"
+precedence = "override"
+SPDX-FileCopyrightText = "NONE (not recorded upstream)"
+SPDX-License-Identifier = "MIT"
+
+# Office themes and images of unrecorded origin.
+[[annotations]]
+path = ["**/*.thmx", "Testing/**/*.bmp", "Testing/**/*.png", "Testing/App Icon.ico", "Template/CommandBars.bin"]
+precedence = "override"
+SPDX-FileCopyrightText = "NONE (not recorded upstream)"
+SPDX-License-Identifier = "LicenseRef-Provenance-Unrecorded"
+
+# VBA-JSON (Tim Hall, MIT) built on JSONLib (Ryo Yokoyama, BSD-3-Clause).
+[[annotations]]
+path = ["Version Control.accda.src/modules/Lib/modJsonConverter.bas", "Ribbon/Source/Sources/JsonConverter.twin"]
+precedence = "override"
+SPDX-FileCopyrightText = ["Tim Hall", "2013 Ryo Yokoyama"]
+SPDX-License-Identifier = "MIT AND BSD-3-Clause"

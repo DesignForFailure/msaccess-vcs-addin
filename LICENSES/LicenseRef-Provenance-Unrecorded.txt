@@ -1,0 +1,7 @@
+Provenance not recorded.
+
+The files marked with this identifier (Microsoft Office theme files and a few
+images used as test fixtures or templates) came into the upstream repository
+without a recorded author or licence. Their terms are unknown. Do not assume
+they are covered by the ISC licence in LICENSE.txt. Replace them with files of
+known origin before relying on this repository for redistribution.
