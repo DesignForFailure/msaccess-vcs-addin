@@ -11,6 +11,26 @@ installing it:
 Neither module needs extra VBA references. Everything is late bound, so they work in
 any `.accdb`/`.mdb` with the default references, in 32-bit or 64-bit Access.
 
+## Before you use it
+
+- **Only import source you trust.** A source folder is code: importing it loads VBA
+  modules, form and report code, macros and queries into the database. A full
+  `BuildFromSource` applies the `AutoExec` macro and startup properties at the very end
+  of the build, so they do not run during the build but will run when you next open the
+  new database. `MergeFromSource` imports an `AutoExec` macro into your current
+  database too, and it runs the next time that database opens. The importer also reads
+  a `.env` file in the source folder to fill in `env:` connection references. Review a
+  folder from someone else before importing it, and try it on a copy first.
+- The modules were written without access to Microsoft Access in the environment where
+  they were prepared. The claims below about late binding, 32-bit and 64-bit Access and
+  import compatibility in both directions come from reading the code, not from a
+  compile or round-trip run. Treat them as unverified until you have run **Debug >
+  Compile** and a test export and import of your own database.
+- This fork has no releases. The add-in installer (`.accda`) is not provided here.
+- There is no automated test for these modules. They use `On Error Resume Next`
+  in many places, so a failed step may be reported only in the log under `logs\`; read
+  it after every run.
+
 ## Installing
 
 1. Open the database in Access and press **Alt+F11** to open the VBA editor.
@@ -121,8 +141,12 @@ Differences from the add-in. All of these stay import-compatible in both directi
   the add-in's `DecodeConditionalFormatting = false` setting. The importer cannot
   rebuild conditional formatting that the add-in decoded into JSON.
 - **Connection strings:** they are kept in the source files
-  (`UseEnvForConnections = Never`), with passwords removed. `env:` references from
-  add-in exports are resolved from a `.env` file in the source folder.
+  (`UseEnvForConnections = Never`). The export removes the `UID=` and `PWD=` parts, and
+  only when a non-empty `PWD=` is present. Other credential spellings (for example
+  `Password=`, `User ID=`, `Jet OLEDB:Database Password=`, or a token) are written to
+  the source files unchanged, so check `tbldefs\*.json` and `queries\*.json` before you
+  commit them. `env:` references from add-in exports are resolved from a `.env` file
+  in the source folder.
 - **Not supported:** command bars (`menus`), navigation pane groups, VBE UserForms
   (`vbeforms`), ADP projects and external schema exports.
 - **Non-ANSI characters in VBA:** characters that the system code page cannot
