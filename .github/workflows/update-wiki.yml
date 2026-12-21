@@ -9,13 +9,19 @@ on:
       - 'Wiki/**'
   workflow_dispatch:
 
+# Pushing to the wiki repository needs write access to repository contents.
+permissions:
+  contents: write
+
 jobs:
   update-wiki:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v3
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Set up git user
         run: |
@@ -23,10 +29,17 @@ jobs:
           git config --global user.email "github-actions@joyfullservice.com"
 
       - name: Clone the wiki repo
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WIKI_REPO: ${{ github.repository }}
         run: |
-          git clone "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git" wiki-tmp
+          # Send the token as an HTTP header instead of putting it in the URL
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$AUTH"
+          git clone -c "http.extraheader=Authorization: Basic ${AUTH}" "https://github.com/${WIKI_REPO}.wiki.git" wiki-tmp
+          git -C wiki-tmp config http.extraheader "Authorization: Basic ${AUTH}"
           mkdir -p wiki
-          cp -r wiki-tmp/.git wiki/
+          cp -R wiki-tmp/.git wiki/
     
       - name: Sync wiki folder
         run: |
