@@ -11,6 +11,26 @@ installing it:
 Neither module needs extra VBA references. Everything is late bound, so they work in
 any `.accdb`/`.mdb` with the default references, in 32-bit or 64-bit Access.
 
+## Before you use it
+
+- **Only import source you trust.** A source folder is code: importing it loads VBA
+  modules, form and report code, macros and queries into the database. A full
+  `BuildFromSource` applies the `AutoExec` macro and startup properties at the very end
+  of the build, so they do not run during the build but will run when you next open the
+  new database. `MergeFromSource` imports an `AutoExec` macro into your current
+  database too, and it runs the next time that database opens. The importer also reads
+  a `.env` file in the source folder to fill in `env:` connection references. Review a
+  folder from someone else before importing it, and try it on a copy first.
+- The modules were written without access to Microsoft Access in the environment where
+  they were prepared. The claims below about late binding, 32-bit and 64-bit Access and
+  import compatibility in both directions come from reading the code, not from a
+  compile or round-trip run. Treat them as unverified until you have run **Debug >
+  Compile** and a test export and import of your own database.
+- This fork has no releases. The add-in installer (`.accda`) is not provided here.
+- There is no automated test for these modules. They use `On Error Resume Next`
+  in many places, so a failed step may be reported only in the log under `logs\`; read
+  it after every run.
+
 ## Installing
 
 1. Open the database in Access and press **Alt+F11** to open the VBA editor.
@@ -121,13 +141,51 @@ Differences from the add-in. All of these stay import-compatible in both directi
   the add-in's `DecodeConditionalFormatting = false` setting. The importer cannot
   rebuild conditional formatting that the add-in decoded into JSON.
 - **Connection strings:** they are kept in the source files
-  (`UseEnvForConnections = Never`), with passwords removed. `env:` references from
+  (`UseEnvForConnections = Never`). The export removes the `UID=` and `PWD=` parts
+  from the `Connect` value of linked tables and pass-through queries only, and only
+  when a non-empty `PWD=` is present. Other credential spellings (for example
+  `Password=`, `User ID=`, `Jet OLEDB:Database Password=`, or a token) are written
+  unchanged. The parser also misses a key with a space before the `=` (`PWD =x`) or a
+  leading tab, and splits a brace-quoted value at `;` (`PWD={a;b}` keeps the part
+  after the semicolon). **No other exported file is cleaned of passwords, paths, user
+  names or machine names**; see [Check the exported files before you
+  commit](#check-the-exported-files-before-you-commit). `env:` references from
   add-in exports are resolved from a `.env` file in the source folder.
 - **Not supported:** command bars (`menus`), navigation pane groups, VBE UserForms
   (`vbeforms`), ADP projects and external schema exports.
 - **Non-ANSI characters in VBA:** characters that the system code page cannot
   represent are replaced when modules are imported. This is the same VBA editor
   limitation the add-in has, but here the log warns about it.
+
+## Check the exported files before you commit
+
+The add-in does not clean these files. Open the ones your database produces and look
+for connection strings, passwords, file paths, user names and machine names before
+you commit, or review every exported file. The table lists what the export code in
+`modVCSExport.bas` writes and whether it sanitises it. "Not sanitised" means the
+procedure writes the value as Access returns it.
+
+| Exported file | What it can carry | Sanitised? |
+|---|---|---|
+| `tbldefs\*.json` (linked tables) | `Connect`: connection string, `DATABASE=` path | Partly. `ExportLinkedTable` calls `SanitizeConnect` (`UID=`/`PWD=` only, see above). `GetRelativeConnect` rewrites a `DATABASE=` path to `rel:` only when it lies under the database's folder; any other path stays absolute. |
+| `queries\*.json` (pass-through queries) | `Connect` | Partly. `ExportQuery` calls `SanitizeConnect`. |
+| `queries\*.sql` | The query SQL, which can hold a connect string, for example `IN '' [ODBC;...;PWD=...]` | No. `ExportQuery` writes `qdf.SQL` unchanged. |
+| `forms\*` and `reports\*` (`.form`, `.report`, `.cls`, `.json`) | `RecordSource` and `RowSource` SQL (same `IN '' [ODBC;...]` clause), other properties that hold a path or SQL, and VBA in the `.cls` | No. `ExportFormOrReport` runs `SanitizeObject`, which only removes layout noise, colours and print blocks, and `SanitizeVBA` for code, which only trims trailing blanks. Neither looks at connection strings. When a form or report has non-default print settings, the companion `.json` holds the printer `DriverName`, `DeviceName` and `Port` (written by `BuildPrintSettings`; the port can be a network path). |
+| `macros\*.macro` | The macro text as Access saves it, including action arguments such as file names, paths or connection strings | No. `ExportMacro` uses the same `SanitizeObject`. |
+| `modules\*.bas`, `modules\*.cls` | Connection strings or paths written in code | No. `ExportModule` calls `SanitizeVBA` (trailing blanks only). |
+| `dbs-properties.json` | Every DAO database property except `Connection`, `Last VCS Export` and `Last VCS Version`, including user-defined ones. `AppIcon` and `Name` go through `GetRelativePath` only | No. `ExportDbProperties` does not filter values. |
+| `proj-properties.json` | `CurrentProject.Properties` except `Connection`, `Last VCS Export`, `Last VCS Version`, `VCS Build Path` and `VCS Source Path`. `AppIcon` goes through `GetRelativePath` | No. `ExportProjectProperties`. |
+| `documents.json` | Database document properties (summary and user-defined), except a list of standard DAO names that includes `UserName` and `Owner` | No. `ExportDocuments`. |
+| `vbe-references.json` | `FullPath` of project references | Only made relative when under the database's folder (`GetRelativePath`); other paths stay absolute. `ExportVbeReferences`. |
+| `vbe-project.json` | File name (without folder), help file name, conditional-compilation arguments | The folder is dropped (`m_FSO.GetFileName`); the other values are written unchanged. `ExportVbeProject`. |
+| `savedspecs\*.json` and `imexspecs\*.json` | Saved import/export specifications (`objSpec.XML`) and `MSysIMEXSpecs`/`MSysIMEXColumns` rows; saved specs can name files and folders | No. `ExportSavedSpecs`, `ExportImexSpecs`. |
+| `tbldefs\*.xml`, `tbldefs\*.sql`, `tdmacros\*.xml` | Table properties and data macro text | `SanitizeXML` (called by `ExportTableDef` and `ExportTableDataMacro`) removes only noise (`NameMap`, `GUID`, `PublishToWeb`, the `generated` attribute). Other content is written unchanged. |
+| `tables\*.txt`, `tables\*.xml` (table data) | Whatever the rows contain | No. `ExportTableDataTxt` writes the data as stored; `ExportTableDataXml` only passes it through `SanitizeXML` (noise removal). Only tables you list for data export are written. |
+
+I did not run any of this (no Microsoft Access here). The statements come from reading
+the export code. Treat a clean-looking export as unverified: search it for `PWD`,
+`Password`, `UID`, `User ID`, `\\` (UNC paths), drive letters and your own user and
+machine names.
 
 ## Credits
 
