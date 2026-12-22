@@ -11,7 +11,7 @@ repository does not record which source revision or build recipe produced them.
 
 | File | What it is | Licence as recorded in the repository |
 |---|---|---|
-| `Hook/Build/MSAccessVCSHook_win32.dll`, `Hook/Build/MSAccessVCSHook_win64.dll` | Export-on-save hook library | LGPL-2.1 per `Hook/README.txt`, which names the source repository `bclothier/AccessAppHook583` on GitHub. The README does not say "only" or "or later"; [LICENSES/LGPL-2.1-only.txt](LICENSES/LGPL-2.1-only.txt) is the text. |
+| `Hook/Build/MSAccessVCSHook_win32.dll`, `Hook/Build/MSAccessVCSHook_win64.dll` | Export-on-save hook library | LGPL-2.1 per `Hook/README.txt`, which names the source repository [`bclothier/AccessAppHook`](https://github.com/bclothier/AccessAppHook) on GitHub (the repository exists and GitHub detects its licence as LGPL-2.1; its DLL builds cannot yet be traced to a commit). The README does not say "only" or "or later"; [LICENSES/LGPL-2.1-only.txt](LICENSES/LGPL-2.1-only.txt) is the text. |
 | `Ribbon/Build/MSAccessVCSLib_win32.dll`, `Ribbon/Build/MSAccessVCSLib_win64.dll` | Ribbon COM add-in built with twinBASIC from `Ribbon/` | MIT per the project setting in `Ribbon/Source/Settings`; no copyright holder is recorded. Text: [LICENSES/MIT.txt](LICENSES/MIT.txt). |
 
 LGPL-2.1 source offer: the corresponding source of the hook library is the

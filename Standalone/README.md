@@ -144,8 +144,13 @@ Differences from the add-in. All of these stay import-compatible in both directi
   (`UseEnvForConnections = Never`). The export removes the `UID=` and `PWD=` parts, and
   only when a non-empty `PWD=` is present. Other credential spellings (for example
   `Password=`, `User ID=`, `Jet OLEDB:Database Password=`, or a token) are written to
-  the source files unchanged, so check `tbldefs\*.json` and `queries\*.json` before you
-  commit them. `env:` references from add-in exports are resolved from a `.env` file
+  the source files unchanged. The parser also misses a key written with spaces around
+  the `=` (`PWD = x`) and splits a brace-quoted value at `;` (`PWD={a;b}` keeps the part
+  after the semicolon). Passwords can also reach the exported query SQL
+  (`queries\*.sql`): an ordinary query can carry a connect string, for example in an
+  `IN '' [ODBC;...]` clause, and the SQL is written unchanged. Check `tbldefs\*.json`,
+  `queries\*.json`, `queries\*.sql` and your VBA modules (which can hold connection
+  strings in code) before you commit them. `env:` references from add-in exports are resolved from a `.env` file
   in the source folder.
 - **Not supported:** command bars (`menus`), navigation pane groups, VBE UserForms
   (`vbeforms`), ADP projects and external schema exports.
